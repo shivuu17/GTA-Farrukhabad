@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Farrukhabad: Open World</title>
+    <meta name="description" content="Ek sheher. Hazaaron kahaniyan. Explore Farrukhabad city, Ganga ghats, 10 villages, shops, and missions in 3D." />
+    <meta name="theme-color" content="#d97706" />
+    <meta property="og:title" content="Farrukhabad: Open World" />
+    <meta property="og:description" content="Ek sheher. Hazaaron kahaniyan. Play the 3D open-world game set in Farrukhabad, UP — on phone or laptop!" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="./og-preview.png" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="manifest" href="./manifest.json" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- HUD Overlay -->
+      <div id="hud" class="hud hidden">
+        <!-- Top-Left: Zone Name -->
+        <div id="hud-zone-banner" class="hud-zone-banner">Farrukhabad Junction</div>
+
+        <!-- Top-Center: Waypoint Direction Banner -->
+        <div id="hud-waypoint-banner" class="hud-waypoint-banner hidden">
+          <span id="hud-waypoint-arrow" class="hud-waypoint-arrow">▲</span>
+          <span id="hud-waypoint-text">Kaimganj — 850 m</span>
+        </div>
+
+        <!-- Top-Right: Clock, Money, Health, Wanted Stars -->
+        <div class="hud-top-right">
+          <div id="hud-clock" class="hud-clock">08:30 AM</div>
+          <div id="hud-money" class="hud-money">₹500</div>
+          <div class="hud-health-bar">
+            <div id="hud-health-fill" class="hud-health-fill"></div>
+          </div>
+          <div id="hud-stars" class="hud-stars" aria-label="Wanted level">
+            <span class="star">★</span>
+            <span class="star">★</span>
+            <span class="star">★</span>
+            <span class="star">★</span>
+            <span class="star">★</span>
+          </div>
+        </div>
+
+        <!-- Center Interaction Prompt -->
+        <div id="hud-prompt" class="hud-prompt hidden">E — Gaadi mein baitho</div>
+
+        <!-- Bottom-Left: Circular Minimap -->
+        <div class="hud-minimap-wrap">
+          <canvas id="minimap-canvas"></canvas>
+        </div>
+
+        <!-- Bottom-Right: Speedometer + Collapsible Controls Help -->
+        <div class="hud-bottom-right">
+          <div id="hud-speed-panel" class="hud-speed-panel hidden">
+            <span id="hud-vehicle-name" class="hud-vehicle-name"></span>
+            <div class="hud-speed-readout">
+              <span id="hud-speed-value">0</span>
+              <span class="hud-speed-unit">km/h</span>
+            </div>
+            <div class="hud-fuel-row">
+              <span class="hud-fuel-label">Fuel</span>
+              <div class="hud-fuel-bar">
+                <div id="hud-fuel-fill" class="hud-fuel-fill"></div>
+              </div>
+            </div>
+          </div>
+          <div class="hud-help">
+            <button id="hud-help-toggle" class="hud-help-toggle" type="button">Controls ▾</button>
+            <div id="hud-help-body" class="hud-help-body"></div>
+          </div>
+        </div>
+
+        <!-- Mobile Touch Controls -->
+        <div id="mobile-controls" class="mobile-controls">
+          <button id="m-btn-map" class="m-btn m-btn-sm mobile-map-btn" type="button">Map</button>
+          <div id="mobile-joystick" class="mobile-joystick">
+            <div id="mobile-joystick-knob" class="mobile-joystick-knob"></div>
+          </div>
+
+          <div id="mobile-foot-buttons" class="mobile-actions">
+            <button id="m-btn-interact" class="m-btn m-btn-accent" type="button">Enter</button>
+            <button id="m-btn-sprint" class="m-btn" type="button">Sprint</button>
+            <button id="m-btn-jump" class="m-btn" type="button">Jump</button>
+          </div>
+
+          <div id="mobile-drive-buttons" class="mobile-actions hidden">
+            <div class="mobile-steer-row">
+              <button id="m-btn-left" class="m-btn" type="button">◀</button>
+              <button id="m-btn-right" class="m-btn" type="button">▶</button>
+            </div>
+            <div class="mobile-pedal-row">
+              <button id="m-btn-brake" class="m-btn" type="button">Brake</button>
+              <button id="m-btn-accel" class="m-btn m-btn-accent" type="button">Gas</button>
+            </div>
+            <div class="mobile-util-row">
+              <button id="m-btn-horn" class="m-btn m-btn-sm" type="button">Horn</button>
+              <button id="m-btn-exit" class="m-btn m-btn-sm" type="button">Exit</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast Notification -->
+      <div id="toast-banner" class="toast-banner"></div>
+
+      <!-- Big Map Overlay (M) -->
+      <div id="bigmap-overlay" class="menu-overlay hidden">
+        <div class="bigmap-card">
+          <div class="bigmap-header">
+            <div>
+              <h2 class="shop-title">Farrukhabad District Map</h2>
+              <span class="bigmap-hint">Click/tap anywhere to set waypoint</span>
+            </div>
+            <div class="bigmap-actions">
+              <button id="bigmap-clear" class="menu-btn bigmap-btn" type="button">Clear</button>
+              <button id="bigmap-close" class="menu-btn primary bigmap-btn" type="button">Close (M)</button>
+            </div>
+          </div>
+          <canvas id="bigmap-canvas" class="bigmap-canvas"></canvas>
+          <div class="bigmap-legend">
+            <span><i class="leg-dot leg-town"></i> Town</span>
+            <span><i class="leg-dot leg-village"></i> Village</span>
+            <span><i class="leg-dot leg-river"></i> Ganga River</span>
+            <span><i class="leg-dot leg-wp"></i> Waypoint</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shop Menu Overlay -->
+      <div id="shop-menu" class="menu-overlay hidden">
+        <div class="menu-card shop-card">
+          <div class="shop-header">
+            <div>
+              <h2 id="shop-menu-title" class="shop-title">Shop</h2>
+              <div id="shop-menu-subtitle" class="shop-subtitle"></div>
+            </div>
+            <div id="shop-menu-money" class="shop-money">Cash: ₹500</div>
+          </div>
+          <div id="shop-bank-balance" class="shop-bank-balance hidden">Bank Balance: ₹0</div>
+          <div id="shop-menu-items" class="shop-items"></div>
+          <button id="shop-menu-close" class="menu-btn" type="button">Close</button>
+        </div>
+      </div>
+
+      <!-- Loading Screen -->
+      <div id="loading-screen" class="menu-overlay loading-screen">
+        <div class="menu-card">
+          <h1 class="menu-title">Farrukhabad: Open World</h1>
+          <p class="menu-subtitle">Ek sheher. Hazaaron kahaniyan.</p>
+          <div class="loading-bar"><div id="loading-bar-fill" class="loading-bar-fill"></div></div>
+          <p id="loading-tip" class="loading-tip"></p>
+        </div>
+      </div>
+
+      <!-- Start Screen -->
+      <div id="start-screen" class="menu-overlay">
+        <div class="menu-card">
+          <div class="menu-badge">FARRUKHABAD DISTRICT • OPEN WORLD</div>
+          <h1 class="menu-title">Farrukhabad: Open World</h1>
+          <p class="menu-subtitle">Ek sheher. Hazaaron kahaniyan.</p>
+          <div class="menu-buttons">
+            <button id="btn-continue" class="menu-btn primary hidden" type="button">Continue</button>
+            <button id="btn-play" class="menu-btn primary" type="button">New Game</button>
+            <button id="btn-start-controls" class="menu-btn" type="button">Controls</button>
+            <button id="btn-start-credits" class="menu-btn" type="button">Credits</button>
+          </div>
+          <div id="start-confirm-panel" class="controls-panel hidden">
+            <p class="confirm-text">Purani save delete ho jayegi. Naya game shuru karein?</p>
+            <div class="confirm-row">
+              <button id="btn-confirm-new" class="menu-btn primary" type="button">Yes, New Game</button>
+              <button id="btn-cancel-new" class="menu-btn" type="button">Cancel</button>
+            </div>
+          </div>
+          <div id="start-controls-panel" class="controls-panel hidden">
+            <div id="start-controls-list"></div>
+          </div>
+          <div id="start-credits-panel" class="controls-panel hidden">
+            <p class="confirm-text"><strong>Made by Shivank</strong></p>
+            <p class="confirm-text">Built with Vite, TypeScript, Three.js, Plain CSS, and WebAudio API. 100% original assets.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause Menu -->
+      <div id="pause-menu" class="menu-overlay hidden">
+        <div class="menu-card">
+          <h2 class="menu-title-sm">Paused</h2>
+          <div id="pause-stats" class="pause-stats"></div>
+          <div class="pause-settings">
+            <div class="setting-row">
+              <span>Weather</span>
+              <button id="btn-weather-toggle" class="setting-btn" type="button">Clear</button>
+            </div>
+            <div class="setting-row">
+              <span>Quality</span>
+              <button id="btn-quality-toggle" class="setting-btn" type="button">Medium</button>
+            </div>
+            <div class="setting-row">
+              <span>Sound</span>
+              <div class="sound-controls">
+                <button id="btn-mute-toggle" class="setting-btn" type="button">On</button>
+                <input id="input-volume" type="range" min="0" max="100" value="70" aria-label="Volume" />
+              </div>
+            </div>
+          </div>
+          <div id="pause-main" class="menu-buttons">
+            <button id="btn-resume" class="menu-btn primary" type="button">Resume</button>
+            <button id="btn-cancel-mission" class="menu-btn hidden" type="button">Cancel Mission</button>
+            <button id="btn-pause-controls" class="menu-btn" type="button">Controls</button>
+            <button id="btn-save-exit" class="menu-btn" type="button">Save &amp; Exit to Menu</button>
+            <button id="btn-restart" class="menu-btn" type="button">Restart</button>
+          </div>
+          <div id="pause-controls" class="controls-panel hidden">
+            <div id="pause-controls-list"></div>
+            <button id="btn-pause-controls-back" class="menu-btn" type="button">Back</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- NPC Mission Dialogue Modal -->
+      <div id="dialogue-modal" class="menu-overlay hidden">
+        <div class="menu-card shop-card">
+          <h2 id="dialogue-title" class="shop-title">Mission</h2>
+          <div id="dialogue-giver" class="shop-subtitle"></div>
+          <div id="dialogue-lines" class="dialogue-lines"></div>
+          <div class="confirm-row">
+            <button id="btn-dialogue-accept" class="menu-btn primary" type="button">Accept</button>
+            <button id="btn-dialogue-decline" class="menu-btn" type="button">Decline</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mission Board Modal (Station Replay) -->
+      <div id="mission-board-modal" class="menu-overlay hidden">
+        <div class="menu-card shop-card">
+          <h2 class="shop-title">Station Mission Board</h2>
+          <div class="shop-subtitle">Replay completed missions</div>
+          <div id="mission-board-list" class="shop-items"></div>
+          <button id="btn-board-close" class="menu-btn" type="button">Close</button>
+        </div>
+      </div>
+
+      <!-- Result Modal (Mission Complete / Failed / Busted / Wasted) -->
+      <div id="result-modal" class="menu-overlay hidden">
+        <div class="menu-card">
+          <h2 id="result-title" class="menu-title">Mission Complete</h2>
+          <p id="result-subtitle" class="menu-subtitle"></p>
+          <div id="result-stars" class="result-stars"></div>
+          <div class="confirm-row">
+            <button id="btn-result-action" class="menu-btn primary" type="button">Continue</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

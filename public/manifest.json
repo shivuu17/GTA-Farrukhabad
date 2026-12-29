@@ -1,0 +1,17 @@
+{
+  "name": "Farrukhabad: Open World",
+  "short_name": "Farrukhabad",
+  "description": "Ek sheher. Hazaaron kahaniyan. — Original 3D open-world game set in Farrukhabad, UP.",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0f172a",
+  "theme_color": "#d97706",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
